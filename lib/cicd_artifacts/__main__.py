@@ -1,10 +1,11 @@
-"""Entry point of the two actions: `python3 -m cicd_artifacts put|get`. Inputs arrive as CICD_* variables."""
+"""Entry point of the actions: `python3 -m cicd_artifacts put|get|retry`. Inputs arrive as CICD_* variables."""
 
 import json
 import os
 import sys
 
 from . import ArtifactError, ConfigError, contract, github
+from .retry import retry
 from .s3 import Bucket
 
 
@@ -54,15 +55,15 @@ def get(env):
 
 
 def main(arguments, env=os.environ):
-    command = {"put": put, "get": get}.get(arguments[0] if len(arguments) == 1 else "")
+    command = {"put": put, "get": get, "retry": retry}.get(arguments[0] if len(arguments) == 1 else "")
     try:
         if command is None:
-            raise ConfigError("usage: python3 -m cicd_artifacts put|get")
+            raise ConfigError("usage: python3 -m cicd_artifacts put|get|retry")
         command(env)
         return 0
     except ArtifactError as error:
         message = str(error).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-        print(f"::error title=artifact: {error.kind}::{message}", flush=True)
+        print(f"::error title=cicd: {error.kind}::{message}", flush=True)
         return error.code
 
 

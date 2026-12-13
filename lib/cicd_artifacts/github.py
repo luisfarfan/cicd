@@ -6,8 +6,20 @@ import os
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Mapping
 
 from . import ConfigError, NotFound, Rejected, StorageError
+
+
+def rerun_failed(run_id: int, env: Mapping) -> None:
+    """Ask for the failed jobs of a run again. Asked once: a lost answer may hide a rerun that started."""
+    request = urllib.request.Request(
+        f"{env.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{env['GITHUB_REPOSITORY']}/actions/runs/{run_id}/rerun-failed-jobs",
+        headers={"Authorization": f"Bearer {env['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=30):
+        pass
 
 
 def get(path, env=os.environ, sleep=time.sleep):
