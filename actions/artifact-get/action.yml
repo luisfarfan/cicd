@@ -1,0 +1,71 @@
+name: artifact-get
+description: Resolve, verify and extract an artifact published by artifact-put
+# Inside one run: pass `ref`, the output of the producer job. From another run: pass name, type, run-id,
+# workflow and sha; the job then needs `permissions: actions: read`, because GitHub says whether that run stands.
+inputs:
+  ref:
+    description: "Reference exported by the producer job of this same run"
+    default: ""
+  name:
+    description: "Artifact name (another run)"
+    default: ""
+  type:
+    description: "Artifact type (another run)"
+    default: ""
+  run-id:
+    description: "The run that produced it"
+    default: ""
+  workflow:
+    description: "The only workflow file accepted, e.g. .github/workflows/ci.yml"
+    default: ""
+  sha:
+    description: "The commit that run must have certified"
+    default: ""
+  events:
+    description: "Events accepted for that run, separated by spaces"
+    default: push
+  path:
+    description: "Destination directory: absent or empty"
+    required: true
+  manifest:
+    description: "Also write the verified manifest to this file"
+    default: ""
+  endpoint:
+    description: "S3 origin"
+    required: true
+  bucket:
+    description: "Bucket of this repository"
+    required: true
+  region:
+    description: "SigV4 region (R2: auto)"
+    default: auto
+  access-key-id:
+    description: "Key that may read this bucket only"
+    required: true
+  secret-access-key:
+    description: "Its secret"
+    required: true
+  github-token:
+    description: "Used only to ask about runs and jobs"
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CICD_REF: ${{ inputs.ref }}
+        CICD_NAME: ${{ inputs.name }}
+        CICD_TYPE: ${{ inputs.type }}
+        CICD_RUN_ID: ${{ inputs.run-id }}
+        CICD_WORKFLOW: ${{ inputs.workflow }}
+        CICD_SHA: ${{ inputs.sha }}
+        CICD_EVENTS: ${{ inputs.events }}
+        CICD_PATH: ${{ inputs.path }}
+        CICD_MANIFEST: ${{ inputs.manifest }}
+        CICD_S3_ENDPOINT: ${{ inputs.endpoint }}
+        CICD_S3_BUCKET: ${{ inputs.bucket }}
+        CICD_S3_REGION: ${{ inputs.region }}
+        CICD_S3_ACCESS_KEY_ID: ${{ inputs.access-key-id }}
+        CICD_S3_SECRET_ACCESS_KEY: ${{ inputs.secret-access-key }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: exec python3 -B -I "$GITHUB_ACTION_PATH/../../lib/run.py" get

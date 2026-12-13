@@ -1,0 +1,97 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+      - name: ruff
+        run: pipx run ruff==0.15.9 check . && pipx run ruff==0.15.9 format --check .
+
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # bash and the runner's own python3, as the actions run: nothing is installed.
+      - shell: bash
+        run: python3 -m unittest discover -s tests
+
+  conformance:
+    # The actions as a consumer uses them: GitHub's real tokens and API, on a provider that is not R2.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tests/minio.sh
+      - run: tests/minio.sh start
+      - id: put
+        uses: ./actions/artifact-put
+        with:
+          name: sources
+          path: lib
+          endpoint: ${{ env.S3_ENDPOINT }}
+          bucket: conformance
+          region: us-east-1
+          access-key-id: ${{ env.S3_ID }}
+          secret-access-key: ${{ env.S3_SECRET }}
+      - uses: ./actions/artifact-get
+        with:
+          ref: ${{ steps.put.outputs.ref }}
+          path: ${{ runner.temp }}/restored
+          manifest: ${{ runner.temp }}/manifest.json
+          endpoint: ${{ env.S3_ENDPOINT }}
+          bucket: conformance
+          region: us-east-1
+          access-key-id: ${{ env.S3_ID }}
+          secret-access-key: ${{ env.S3_SECRET }}
+      - name: The restored tree is the published one
+        run: |
+          diff -r lib "$RUNNER_TEMP/restored"
+          jq -e --arg run "$GITHUB_RUN_ID" --arg sha "$GITHUB_SHA" '.run_id == $run and .sha == $sha' "$RUNNER_TEMP/manifest.json"
+      - name: A run that has not finished certifies nothing
+        id: unfinished
+        continue-on-error: true
+        uses: ./actions/artifact-get
+        with:
+          name: sources
+          type: transfer
+          run-id: ${{ github.run_id }}
+          workflow: .github/workflows/ci.yml
+          sha: ${{ github.event.pull_request.head.sha || github.sha }}
+          events: push pull_request
+          path: ${{ runner.temp }}/never
+          endpoint: ${{ env.S3_ENDPOINT }}
+          bucket: conformance
+          region: us-east-1
+          access-key-id: ${{ env.S3_ID }}
+          secret-access-key: ${{ env.S3_SECRET }}
+      - run: test "$OUTCOME" = failure && test ! -e "$RUNNER_TEMP/never"
+        env:
+          OUTCOME: ${{ steps.unfinished.outcome }}

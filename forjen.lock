@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "forjen": "0.12.0",
+  "mode": "versioned",
+  "packs": [
+    {
+      "name": "core",
+      "version": "0.1.0",
+      "sha256": "1d3ef4531e12a75a5d6de9d9065fc31480a7518e91668d0b31fdb23560ef1d12",
+      "origin": "embedded"
+    }
+  ],
+  "files": [
+    {
+      "path": ".agents/skills/forjen-evolve/SKILL.md",
+      "kind": "file",
+      "sha256": "9a964858a150e14507b90be63c5252bb89f164a573fb8cf1564602510c56d5e6",
+      "source": "core/agents/skill-evolve.md"
+    },
+    {
+      "path": ".agents/skills/forjen-improve/SKILL.md",
+      "kind": "file",
+      "sha256": "d0fdabc0022f0cfd3dffd841962b8bfed85fede696ec744755354ac4e5a8b40c",
+      "source": "core/agents/skill-improve.md"
+    },
+    {
+      "path": ".agents/skills/forjen-maintain/SKILL.md",
+      "kind": "file",
+      "sha256": "c6d2794ef9cdb2588e993abe8335f1579e8c4c20608a8fbd3916e187134832ff",
+      "source": "core/agents/skill-maintain.md"
+    },
+    {
+      "path": ".agents/skills/forjen-start/SKILL.md",
+      "kind": "file",
+      "sha256": "9f2941bc743ee62128ff66fa6f3cd95503afb0c7e1f723b344a53a0382bfbc88",
+      "source": "core/agents/skill-start.md"
+    },
+    {
+      "path": ".claude/settings.json",
+      "kind": "json-entry",
+      "sha256": "b2bb66eeba105d34f4556fe3a683ed76a2ef030eb28d39af9a99886abc5bff2b",
+      "source": "core/hook/claude/session-start",
+      "key": "SessionStart"
+    },
+    {
+      "path": ".claude/settings.json",
+      "kind": "json-entry",
+      "sha256": "1c8985ff44b00802f952528318c8c79694b91a51f8191882ff1d957bfb00a9d3",
+      "source": "core/hook/claude/stop",
+      "key": "Stop"
+    },
+    {
+      "path": ".claude/skills/forjen-evolve/SKILL.md",
+      "kind": "file",
+      "sha256": "9a964858a150e14507b90be63c5252bb89f164a573fb8cf1564602510c56d5e6",
+      "source": "core/agents/skill-evolve.md"
+    },
+    {
+      "path": ".claude/skills/forjen-improve/SKILL.md",
+      "kind": "file",
+      "sha256": "d0fdabc0022f0cfd3dffd841962b8bfed85fede696ec744755354ac4e5a8b40c",
+      "source": "core/agents/skill-improve.md"
+    },
+    {
+      "path": ".claude/skills/forjen-maintain/SKILL.md",
+      "kind": "file",
+      "sha256": "c6d2794ef9cdb2588e993abe8335f1579e8c4c20608a8fbd3916e187134832ff",
+      "source": "core/agents/skill-maintain.md"
+    },
+    {
+      "path": ".claude/skills/forjen-start/SKILL.md",
+      "kind": "file",
+      "sha256": "9f2941bc743ee62128ff66fa6f3cd95503afb0c7e1f723b344a53a0382bfbc88",
+      "source": "core/agents/skill-start.md"
+    },
+    {
+      "path": ".codex/hooks.json",
+      "kind": "json-entry",
+      "sha256": "719cb482d5fffc216a3b778a7290c434b023a07431ea509b8ea6abfa7ff29bd9",
+      "source": "core/hook/codex/session-start",
+      "key": "SessionStart"
+    },
+    {
+      "path": ".codex/hooks.json",
+      "kind": "json-entry",
+      "sha256": "92bff759d418ca0d60976426ac8b10c0913986d4c914cab6561425a8939f5f2a",
+      "source": "core/hook/codex/stop",
+      "key": "Stop"
+    },
+    {
+      "path": "AGENTS.md",
+      "kind": "block",
+      "sha256": "622e50049c4eb5a20fd2e4aed62dfc83866de109751d385d94e3f7b3b907f492",
+      "source": "core/agents/block.md"
+    },
+    {
+      "path": "CLAUDE.md",
+      "kind": "block",
+      "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
+      "source": "core/agents/claude-import"
+    }
+  ]
+}

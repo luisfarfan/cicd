@@ -1,0 +1,62 @@
+name: artifact-put
+description: Publish a directory as a verified artifact (contract v1) on S3-compatible storage
+# The job needs `permissions: id-token: write`: GitHub signs who produced the artifact. That token names this
+# artifact as its only audience, so no cloud role accepts it.
+inputs:
+  name:
+    description: "Unique per run attempt; put matrix dimensions in it (dist-linux-x64)"
+    required: true
+  type:
+    description: "transfer, diagnostic, report, sourcemap, evidence, release-candidate or coverage: decides retention"
+    default: transfer
+  path:
+    description: "Directory whose content is published"
+    required: true
+  target:
+    description: "Platform the content is for, when it is not the runner's (x86_64-pc-windows-msvc)"
+    default: ""
+  matrix:
+    description: "Pass toJSON(matrix) in a matrix job"
+    default: ""
+  certification:
+    description: "JSON object with the configuration this evidence certifies"
+    default: ""
+  endpoint:
+    description: "S3 origin, e.g. https://<account>.r2.cloudflarestorage.com"
+    required: true
+  bucket:
+    description: "Bucket of this repository"
+    required: true
+  region:
+    description: "SigV4 region (R2: auto)"
+    default: auto
+  access-key-id:
+    description: "Key that may write to this bucket only"
+    required: true
+  secret-access-key:
+    description: "Its secret"
+    required: true
+outputs:
+  ref:
+    description: "Reference for artifact-get; export it as a job output"
+    value: ${{ steps.put.outputs.ref }}
+runs:
+  using: composite
+  steps:
+    - id: put
+      shell: bash
+      env:
+        CICD_NAME: ${{ inputs.name }}
+        CICD_TYPE: ${{ inputs.type }}
+        CICD_PATH: ${{ inputs.path }}
+        CICD_TARGET: ${{ inputs.target }}
+        CICD_MATRIX: ${{ inputs.matrix }}
+        CICD_CERTIFICATION: ${{ inputs.certification }}
+        CICD_CHECK_RUN_ID: ${{ job.check_run_id }}
+        CICD_S3_ENDPOINT: ${{ inputs.endpoint }}
+        CICD_S3_BUCKET: ${{ inputs.bucket }}
+        CICD_S3_REGION: ${{ inputs.region }}
+        CICD_S3_ACCESS_KEY_ID: ${{ inputs.access-key-id }}
+        CICD_S3_SECRET_ACCESS_KEY: ${{ inputs.secret-access-key }}
+        RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      run: exec python3 -B -I "$GITHUB_ACTION_PATH/../../lib/run.py" put

@@ -1,0 +1,69 @@
+# FORJEN profile: how this repository is verified. https://github.com/luisfarfan/forjen
+#
+# A required check blocks `forjen verify`, and its pass counts only after the command has been
+# seen to catch a planted failure (its canary) or to report work done (its signature).
+#
+# Limits come from the language packs; override one under [limits.<language>.<source|test>].
+# The rules of the base branch govern: a change cannot loosen the rules it is judged by.
+
+schema = 1
+
+[harness]
+mode = "versioned"
+agents = ["claude", "codex"]
+packs = ["core"]
+hooks = true
+
+[[check]]
+id = "test"
+kind = "test"
+run = "python3 -m unittest discover -s tests"
+required = true
+class = "light"
+deterministic = true
+
+[check.signature]
+pattern = 'Ran (\d+) tests'
+min = 1
+
+[check.canary]
+path = "tests/test_forjen_canary.py"
+content = """
+import unittest
+
+
+class ForjenCanary(unittest.TestCase):
+    def test_forjen_canary(self):
+        self.fail("this test must fail")
+"""
+expect = "forjen_canary"
+
+[[check]]
+id = "lint"
+kind = "lint"
+run = "uvx ruff==0.15.9 check ."
+required = true
+class = "light"
+deterministic = true
+
+[check.canary]
+path = "lib/forjen_canary.py"
+content = """
+import os
+"""
+expect = "forjen_canary"
+
+[[check]]
+id = "format"
+kind = "format"
+run = "uvx ruff==0.15.9 format --check ."
+required = true
+class = "light"
+deterministic = true
+
+[check.canary]
+path = "lib/forjen_canary.py"
+content = """
+value   =   1
+"""
+expect = "forjen_canary"
