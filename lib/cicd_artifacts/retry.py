@@ -5,10 +5,11 @@ run again here: a retry that can hide a defect is worse than a red run.
 """
 
 import json
-import os
-import subprocess
-import sys
 import time
+import urllib.parse
+from collections.abc import Mapping
+
+from . import ConfigError, github
 
 ATTEMPTS = 4
 PAUSE = 120
@@ -35,27 +36,16 @@ def decide(run: dict, newest_sha: str, jobs: list) -> tuple[bool, str]:
     return True, f"never started: {', '.join(dropped)}"
 
 
-def _gh(*arguments: str) -> bytes:
-    command = ["gh", "api", *arguments]
-    return subprocess.run(command, check=True, stdout=subprocess.PIPE, timeout=60).stdout  # noqa: S603 - no shell: the runner's own gh
-
-
-def main() -> None:
-    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
+def retry(env: Mapping) -> None:
+    with open(env["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
         run = json.load(file)["workflow_run"]
-    root = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions"
-    newest = json.loads(
-        _gh("-X", "GET", f"{root}/workflows/{run['workflow_id']}/runs", "-f", f"branch={run['head_branch']}", "-f", "per_page=1")
-    )["workflow_runs"]
-    listing = json.loads(_gh(f"{root}/runs/{run['id']}/jobs?per_page=100"))
+    branch = urllib.parse.quote(run["head_branch"], safe="")
+    newest = github.get(f"actions/workflows/{run['workflow_id']}/runs?branch={branch}&per_page=1", env)["workflow_runs"]
+    listing = github.get(f"actions/runs/{run['id']}/jobs?per_page=100", env)
     if listing["total_count"] > len(listing["jobs"]):
-        sys.exit("the run has more jobs than one page: not judged")
+        raise ConfigError("the run has more jobs than one page: not judged")
     again, why = decide(run, newest[0]["head_sha"] if newest else "", listing["jobs"])
     print(f"{'running it again' if again else 'left alone'}: {why}", flush=True)
     if again:
         time.sleep(PAUSE * run["run_attempt"])  # room for the pool to recover
-        _gh("-X", "POST", f"{root}/runs/{run['id']}/rerun-failed-jobs")
-
-
-if __name__ == "__main__":
-    main()
+        github.rerun_failed(run["id"], env)
