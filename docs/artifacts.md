@@ -61,9 +61,18 @@ again stops certifying. Re-running another job does not invalidate an earlier ar
 The bucket rules live in the private `engineering-infra` repository and follow this table. Official releases never live
 here: they go to GitHub Releases, Homebrew, crates.io, PyPI or the product's own bucket.
 
+## When not to use it
+
+- **Never in a job that a cloud role trusts and that also runs the build.** `id-token: write` lets every step of the job
+  ask for a token of any audience. If the job names an environment that a deploy role accepts (`environment: prod`), a
+  dependency of the build could take that role. Publish from a job without that environment.
+- **A hand-off inside one run needs no storage of your own.** `actions/cache` with an exact key, plus a SHA-256 digest
+  passed as a job output and checked before use, needs no key and no token, and the artifact quota does not refuse it.
+  proxima-pos does that. These actions are for what another run has to find and trust.
+
 ## Errors
 
-Every failure is an annotation titled `artifact: <class>` and an exit status.
+Every failure is an annotation titled `cicd: <class>` and an exit status.
 
 | Class | Exit | Meaning | Re-run helps? |
 | --- | --- | --- | --- |
