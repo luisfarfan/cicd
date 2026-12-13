@@ -36,8 +36,8 @@ def decide(run: dict, newest_sha: str, jobs: list) -> tuple[bool, str]:
 
 
 def _gh(*arguments: str) -> bytes:
-    command = ["gh", "api", *arguments]  # the runner's own gh, with paths built from GitHub's event
-    return subprocess.run(command, check=True, stdout=subprocess.PIPE, timeout=60).stdout  # noqa: S603
+    command = ["gh", "api", *arguments]
+    return subprocess.run(command, check=True, stdout=subprocess.PIPE, timeout=60).stdout  # noqa: S603 - no shell: the runner's own gh
 
 
 def main() -> None:
