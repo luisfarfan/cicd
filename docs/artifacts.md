@@ -63,9 +63,9 @@ here: they go to GitHub Releases, Homebrew, crates.io, PyPI or the product's own
 
 ## When not to use it
 
-- **Never in a job that a cloud role trusts and that also runs the build.** `id-token: write` lets every step of the job
-  ask for a token of any audience. If the job names an environment that a deploy role accepts (`environment: prod`), a
-  dependency of the build could take that role. Publish from a job without that environment.
+- **Never add `id-token: write` for this action to a job that a cloud role trusts and that runs the build.** It lets
+  every step of the job, dependencies included, ask for a token the role accepts. A job that already has it, because it
+  deploys, gains no exposure from this action; splitting the build from the deploy is still better.
 - **A hand-off inside one run needs no storage of your own.** `actions/cache` with an exact key, plus a SHA-256 digest
   passed as a job output and checked before use, needs no key and no token, and the artifact quota does not refuse it.
   proxima-pos does that. These actions are for what another run has to find and trust.
@@ -88,5 +88,5 @@ Do not put `continue-on-error` on required evidence. It is right for diagnostics
 - Regular files only. A tree with links (a macOS `.app`) travels as one file, such as a `.dmg`.
 - One `PUT` per payload: 5 GB at most.
 - Windows producers cannot record the executable bit.
-- Providers verified: MinIO in this repository's CI. R2 runs the same tests before a consumer depends on it. AWS S3
+- Providers verified: MinIO in this repository's CI, and Cloudflare R2 with the same tests on 2026-12-13. AWS S3
   offers the same operations but has not been run.
