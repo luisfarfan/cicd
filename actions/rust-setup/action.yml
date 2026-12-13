@@ -1,0 +1,37 @@
+name: rust-setup
+description: The toolchain the project pins, and its build cache, saved only by the default branch.
+inputs:
+  toolchain:
+    description: A toolchain to install. Default is the one rust-toolchain.toml names.
+    default: ""
+  directory:
+    description: The cargo workspace, when it is not the root of the repository.
+    default: .
+  cache-key:
+    description: Keeps apart the caches of jobs that build with other features or profiles.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: toolchain
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        TOOLCHAIN: ${{ inputs.toolchain }}
+        RUSTUP_MAX_RETRIES: "10"
+      run: |
+        for pause in 10 20 30 0; do
+          if [ -n "$TOOLCHAIN" ]; then
+            rustup toolchain install "$TOOLCHAIN" --profile minimal && exit 0
+          else
+            rustup toolchain install && exit 0
+          fi
+          sleep "$pause"
+        done
+        exit 1
+    # Another branch cannot restore what a pull request saves, and its entries push main's out of the 10 GB.
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: ${{ inputs.directory }}
+        key: ${{ inputs.cache-key }}
+        save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}

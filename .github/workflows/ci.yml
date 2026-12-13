@@ -95,3 +95,39 @@ jobs:
       - run: test "$OUTCOME" = failure && test ! -e "$RUNNER_TEMP/never"
         env:
           OUTCOME: ${{ steps.unfinished.outcome }}
+
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./actions/rust-setup
+        with:
+          directory: tests/rust/ok
+      - name: The toolchain is the pinned one
+        shell: bash
+        working-directory: tests/rust/ok
+        run: |
+          rustc --version | grep -F 'rustc 1.99.1 '
+          cargo build --locked
+      - if: runner.os == 'Linux'
+        uses: ./actions/cargo-deny
+        with:
+          manifests: tests/rust/ok/Cargo.toml
+      - name: A refused licence stops the job, after every manifest was read
+        if: runner.os == 'Linux'
+        id: refused
+        continue-on-error: true
+        uses: ./actions/cargo-deny
+        with:
+          manifests: tests/rust/refused/Cargo.toml tests/rust/ok/Cargo.toml
+      - if: runner.os == 'Linux'
+        run: test "$OUTCOME" = failure
+        env:
+          OUTCOME: ${{ steps.refused.outcome }}

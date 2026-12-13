@@ -1,0 +1,9 @@
+name: retry-unstarted
+description: Run again the jobs GitHub never started. Call it from a workflow_run workflow, with actions write permission.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: python3 -I "$GITHUB_ACTION_PATH/retry.py"
+      env:
+        GH_TOKEN: ${{ github.token }}
