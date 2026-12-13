@@ -22,7 +22,7 @@ runs:
         refused=0
         for manifest in $MANIFESTS; do
           echo "::group::$manifest"
-          "$folder/$name/cargo-deny" --manifest-path "$manifest" check advisories bans licenses sources || {
+          "$folder/$name/cargo-deny" --manifest-path "$manifest" --all-features check advisories bans licenses sources || {
             refused=1
             echo "::error title=cargo-deny::$manifest is refused"
           }
